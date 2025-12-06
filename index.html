@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo to PDF Maker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .layout-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .layout-btn {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .layout-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pages-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .page {
+            background: #f9f9f9;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .page-title {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .remove-page-btn {
+            background: #ef4444;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            min-width: auto;
+        }
+
+        .images-grid {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .grid-1 { grid-template-columns: 1fr; }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(2, 1fr); }
+
+        .image-slot {
+            position: relative;
+            background: white;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            min-height: 250px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-slot:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .image-slot.has-image {
+            border-style: solid;
+            border-color: #667eea;
+        }
+
+        .image-slot img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .slot-placeholder {
+            color: #999;
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .image-controls {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: flex;
+            gap: 5px;
+            z-index: 10;
+            flex-wrap: wrap;
+        }
+
+        .image-controls button {
+            padding: 6px 10px;
+            font-size: 11px;
+            min-width: auto;
+        }
+
+        .text-overlay {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: move;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            user-select: none;
+            border: 2px solid #667eea;
+            z-index: 5;
+            min-width: 60px;
+            min-height: 30px;
+            max-width: 90%;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            font-family: Arial, 'Segoe UI', Tahoma, sans-serif;
+            overflow: visible;
+            display: inline-block;
+        }
+
+        .text-overlay:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #667eea;
+            border: 2px solid white;
+            border-radius: 50%;
+            bottom: -6px;
+            right: -6px;
+            cursor: nwse-resize;
+            z-index: 10;
+        }
+
+        .delete-text-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background: #ef4444;
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .font-controls {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 3px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 15px;
+            padding: 2px;
+            z-index: 10;
+        }
+
+        .font-btn {
+            width: 24px;
+            height: 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-btn:hover {
+            background: #5568d3;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .camera-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .camera-modal.active {
+            display: flex;
+        }
+
+        .camera-content {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        #video {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .btn-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Photo to PDF Maker</h1>
+            <p class="subtitle">Capture photos, arrange multiple images per page, add text (supports Arabic & all languages), and export to PDF or download individual images</p>
+        </div>
+
+        <div class="controls">
+            <div class="btn-group">
+                <button class="btn-primary" onclick="openCamera()">📷 Take Photo</button>
+                <button class="btn-primary" onclick="uploadImage()">🖼️ Upload Image</button>
+                <button class="btn-secondary" onclick="addNewPage()">➕ Add Page</button>
+                <button class="btn-success" onclick="generatePDF()">📄 Generate PDF</button>
+            </div>
+
+            <div class="layout-selector">
+                <span style="font-weight: 600; margin-right: 10px;">Images per page:</span>
+                <button class="layout-btn active" onclick="setLayout(1)">1 Image</button>
+                <button class="layout-btn" onclick="setLayout(2)">2 Images</button>
+                <button class="layout-btn" onclick="setLayout(3)">3 Images</button>
+                <button class="layout-btn" onclick="setLayout(4)">4 Images</button>
+            </div>
+        </div>
+
+        <div class="pages-container" id="pagesContainer">
+            <div class="page" data-layout="1">
+                <div class="page-header">
+                    <span class="page-title">Page 1</span>
+                    <button class="remove-page-btn" onclick="removePage(this)">Remove</button>
+                </div>
+                <div class="images-grid grid-1">
+                    <div class="image-slot" onclick="selectSlot(this)">
+                        <div class="slot-placeholder">Click to add image</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="camera-modal" id="cameraModal">
+        <div class="camera-content">
+            <h2 style="margin-bottom: 15px; color: #667eea;">Take a Photo</h2>
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="capturePhoto()">📸 Capture</button>
+                <button class="btn-secondary" onclick="closeCamera()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleFileUpload(event)">
+
+    <script>
+        let currentLayout = 1;
+        let currentSlot = null;
+        let stream = null;
+        let pageCount = 1;
+
+        function setLayout(num) {
+            currentLayout = num;
+            document.querySelectorAll('.layout-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function addNewPage() {
+            pageCount++;
+            const page = document.createElement('div');
+            page.className = 'page';
+            page.setAttribute('data-layout', currentLayout);
+            
+            const gridClass = `grid-${currentLayout}`;
+            let slotsHTML = '';
+            for (let i = 0; i < currentLayout; i++) {
+                slotsHTML += `
+                    <div class="image-slot" onclick="selectSlot(this)">
+                        <div class="slot-placeholder">Click to add image</div>
+                    </div>
+                `;
+            }
+
+            page.innerHTML = `
+                <div class="page-header">
+                    <span class="page-title">Page ${pageCount}</span>
+                    <button class="remove-page-btn" onclick="removePage(this)">Remove</button>
+                </div>
+                <div class="images-grid ${gridClass}">
+                    ${slotsHTML}
+                </div>
+            `;
+
+            document.getElementById('pagesContainer').appendChild(page);
+        }
+
+        function removePage(btn) {
+            if (document.querySelectorAll('.page').length > 1) {
+                btn.closest('.page').remove();
+                updatePageNumbers();
+            } else {
+                alert('You must have at least one page!');
+            }
+        }
+
+        function updatePageNumbers() {
+            document.querySelectorAll('.page').forEach((page, idx) => {
+                page.querySelector('.page-title').textContent = `Page ${idx + 1}`;
+            });
+            pageCount = document.querySelectorAll('.page').length;
+        }
+
+        function selectSlot(slot) {
+            currentSlot = slot;
+            document.querySelectorAll('.image-slot').forEach(s => {
+                s.style.boxShadow = '';
+            });
+            slot.style.boxShadow = '0 0 0 3px #667eea';
+        }
+
+        async function openCamera() {
+            if (!currentSlot) {
+                alert('Please click on an image slot first to select it!');
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('cameraInput').click();
+                return;
+            }
+
+            try {
+                const modal = document.getElementById('cameraModal');
+                const video = document.getElementById('video');
+                
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                video.srcObject = stream;
+                modal.classList.add('active');
+            } catch (err) {
+                console.error('Camera error:', err);
+                document.getElementById('cameraInput').click();
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const context = canvas.getContext('2d');
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0);
+
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            addImageToSlot(dataUrl);
+            closeCamera();
+        }
+
+        function closeCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('cameraModal').classList.remove('active');
+        }
+
+        function uploadImage() {
+            if (!currentSlot) {
+                alert('Please click on an image slot first to select it!');
+                return;
+            }
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file && currentSlot) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addImageToSlot(e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = '';
+        }
+
+        function addImageToSlot(dataUrl) {
+            if (!currentSlot) return;
+
+            currentSlot.classList.add('has-image');
+            currentSlot.style.boxShadow = '';
+            currentSlot.innerHTML = '';
+            
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '100%';
+            img.style.objectFit = 'contain';
+            
+            const controls = document.createElement('div');
+            controls.className = 'image-controls';
+            controls.innerHTML = `
+                <button class="btn-secondary" onclick="addTextToImage(this); event.stopPropagation();">Add Text</button>
+                <button class="btn-success" onclick="downloadImageWithText(this); event.stopPropagation();">Download</button>
+                <button class="btn-secondary" onclick="removeImage(this); event.stopPropagation();">Remove</button>
+            `;
+            
+            currentSlot.appendChild(img);
+            currentSlot.appendChild(controls);
+            
+            currentSlot.onclick = function(e) {
+                if (e.target === currentSlot || e.target === img) {
+                    selectSlot(currentSlot);
+                }
+            };
+        }
+
+        function removeImage(btn) {
+            const slot = btn.closest('.image-slot');
+            slot.classList.remove('has-image');
+            slot.style.boxShadow = '';
+            slot.innerHTML = '<div class="slot-placeholder">Click to add image</div>';
+            slot.onclick = function() { selectSlot(slot); };
+        }
+
+        function addTextToImage(btn) {
+            const text = prompt('Enter text (supports Arabic and all languages):');
+            if (!text) return;
+
+            const slot = btn.closest('.image-slot');
+            const textDiv = document.createElement('div');
+            textDiv.className = 'text-overlay';
+            textDiv.textContent = text;
+            textDiv.style.left = '10px';
+            textDiv.style.top = '50px';
+            textDiv.style.fontSize = '16px';
+
+            // Add resize handle
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            textDiv.appendChild(resizeHandle);
+
+            // Add delete button
+            const deleteBtn = document.createElement('div');
+            deleteBtn.className = 'delete-text-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.onclick = function(e) {
+                e.stopPropagation();
+                textDiv.remove();
+            };
+            textDiv.appendChild(deleteBtn);
+
+            // Add font size controls
+            const fontControls = document.createElement('div');
+            fontControls.className = 'font-controls';
+            
+            const decreaseBtn = document.createElement('button');
+            decreaseBtn.className = 'font-btn';
+            decreaseBtn.innerHTML = '-';
+            decreaseBtn.onclick = function(e) {
+                e.stopPropagation();
+                const currentSize = parseInt(textDiv.style.fontSize);
+                if (currentSize > 8) {
+                    textDiv.style.fontSize = (currentSize - 2) + 'px';
+                    textDiv.style.width = 'auto';
+                    textDiv.style.height = 'auto';
+                }
+            };
+            
+            const increaseBtn = document.createElement('button');
+            increaseBtn.className = 'font-btn';
+            increaseBtn.innerHTML = '+';
+            increaseBtn.onclick = function(e) {
+                e.stopPropagation();
+                const currentSize = parseInt(textDiv.style.fontSize);
+                if (currentSize < 72) {
+                    textDiv.style.fontSize = (currentSize + 2) + 'px';
+                    textDiv.style.width = 'auto';
+                    textDiv.style.height = 'auto';
+                }
+            };
+            
+            fontControls.appendChild(decreaseBtn);
+            fontControls.appendChild(increaseBtn);
+            textDiv.appendChild(fontControls);
+
+            // Dragging functionality
+            let isDragging = false;
+            let offsetX, offsetY;
+
+            textDiv.addEventListener('mousedown', startDrag);
+            textDiv.addEventListener('touchstart', startDrag);
+
+            function startDrag(e) {
+                if (e.target === resizeHandle || e.target === deleteBtn || e.target.classList.contains('font-btn') || e.target.classList.contains('font-controls')) return;
+                e.stopPropagation();
+                isDragging = true;
+                const rect = textDiv.getBoundingClientRect();
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+                offsetX = clientX - rect.left;
+                offsetY = clientY - rect.top;
+                
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('touchmove', drag);
+                document.addEventListener('mouseup', stopDrag);
+                document.addEventListener('touchend', stopDrag);
+            }
+
+            function drag(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const slotRect = slot.getBoundingClientRect();
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+                const x = clientX - slotRect.left - offsetX;
+                const y = clientY - slotRect.top - offsetY;
+                textDiv.style.left = `${Math.max(0, Math.min(x, slot.offsetWidth - textDiv.offsetWidth))}px`;
+                textDiv.style.top = `${Math.max(0, Math.min(y, slot.offsetHeight - textDiv.offsetHeight))}px`;
+            }
+
+            function stopDrag() {
+                isDragging = false;
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('touchmove', drag);
+                document.removeEventListener('mouseup', stopDrag);
+                document.removeEventListener('touchend', stopDrag);
+            }
+
+            // Resizing functionality
+            let isResizing = false;
+            let startWidth, startHeight, startX, startY;
+
+            resizeHandle.addEventListener('mousedown', startResize);
+            resizeHandle.addEventListener('touchstart', startResize);
+
+            function startResize(e) {
+                e.stopPropagation();
+                isResizing = true;
+                startWidth = textDiv.offsetWidth;
+                startHeight = textDiv.offsetHeight;
+                startX = e.clientX || e.touches[0].clientX;
+                startY = e.clientY || e.touches[0].clientY;
+
+                document.addEventListener('mousemove', resize);
+                document.addEventListener('touchmove', resize);
+                document.addEventListener('mouseup', stopResize);
+                document.addEventListener('touchend', stopResize);
+            }
+
+            function resize(e) {
+                if (!isResizing) return;
+                e.preventDefault();
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+                
+                const newWidth = Math.max(60, startWidth + deltaX);
+                const newHeight = Math.max(30, startHeight + deltaY);
+                
+                textDiv.style.width = `${newWidth}px`;
+                textDiv.style.height = `${newHeight}px`;
+            }
+
+            function stopResize() {
+                isResizing = false;
+                document.removeEventListener('mousemove', resize);
+                document.removeEventListener('touchmove', resize);
+                document.removeEventListener('mouseup', stopResize);
+                document.removeEventListener('touchend', stopResize);
+            }
+
+            // Double click to edit
+            textDiv.addEventListener('dblclick', (e) => {
+                if (e.target === resizeHandle || e.target === deleteBtn) return;
+                e.stopPropagation();
+                const newText = prompt('Edit text:', textDiv.textContent);
+                if (newText) {
+                    textDiv.childNodes[0].textContent = newText;
+                }
+            });
+
+            slot.appendChild(textDiv);
+        }
+
+        async function downloadImageWithText(btn) {
+            const slot = btn.closest('.image-slot');
+            const img = slot.querySelector('img');
+            const texts = slot.querySelectorAll('.text-overlay');
+
+            // Create canvas
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Load image
+            const image = new Image();
+            image.src = img.src;
+            
+            image.onload = function() {
+                canvas.width = image.width;
+                canvas.height = image.height;
+                
+                // Draw image
+                ctx.drawImage(image, 0, 0);
+
+                // Draw text overlays
+                const slotRect = slot.getBoundingClientRect();
+                const scaleX = image.width / img.offsetWidth;
+                const scaleY = image.height / img.offsetHeight;
+
+                texts.forEach(textDiv => {
+                    const textRect = textDiv.getBoundingClientRect();
+                    const imgRect = img.getBoundingClientRect();
+                    
+                    const x = (textRect.left - imgRect.left) * scaleX;
+                    const y = (textRect.top - imgRect.top) * scaleY;
+                    
+                    // Get text content (excluding buttons)
+                    const textContent = textDiv.childNodes[0].textContent;
+                    
+                    // Get actual font size from the text box
+                    const fontSize = parseInt(textDiv.style.fontSize) * scaleX;
+                    ctx.font = `${fontSize}px Arial, sans-serif`;
+                    ctx.fillStyle = '#000';
+                    ctx.textBaseline = 'top';
+                    
+                    // Calculate text dimensions with proper wrapping
+                    const padding = 12 * scaleX;
+                    const lineHeight = fontSize * 1.3;
+                    
+                    // Split text into lines based on actual rendered width
+                    const maxTextWidth = textDiv.offsetWidth * scaleX - (padding * 2);
+                    const words = textContent.split(' ');
+                    const lines = [];
+                    let currentLine = '';
+                    
+                    for (let n = 0; n < words.length; n++) {
+                        const testLine = currentLine + (currentLine ? ' ' : '') + words[n];
+                        const metrics = ctx.measureText(testLine);
+                        
+                        if (metrics.width > maxTextWidth && currentLine) {
+                            lines.push(currentLine);
+                            currentLine = words[n];
+                        } else {
+                            currentLine = testLine;
+                        }
+                    }
+                    if (currentLine) {
+                        lines.push(currentLine);
+                    }
+                    
+                    // Calculate actual box dimensions
+                    let maxLineWidth = 0;
+                    lines.forEach(line => {
+                        const metrics = ctx.measureText(line);
+                        maxLineWidth = Math.max(maxLineWidth, metrics.width);
+                    });
+                    
+                    const boxWidth = maxLineWidth + (padding * 2);
+                    const boxHeight = (lines.length * lineHeight) + (padding * 2);
+                    
+                    // Draw background
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.fillRect(x, y, boxWidth, boxHeight);
+                    
+                    // Draw border
+                    ctx.strokeStyle = '#667eea';
+                    ctx.lineWidth = 2 * scaleX;
+                    ctx.strokeRect(x, y, boxWidth, boxHeight);
+
+                    // Draw text lines
+                    ctx.fillStyle = '#000';
+                    lines.forEach((line, index) => {
+                        ctx.fillText(line, x + padding, y + padding + (index * lineHeight));
+                    });
+                });
+
+                // Download
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `image-with-text-${Date.now()}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+            };
+        }
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pages = document.querySelectorAll('.page');
+            
+            if (pages.length === 0) {
+                alert('Please add at least one page with images!');
+                return;
+            }
+
+            let hasImages = false;
+            pages.forEach(page => {
+                if (page.querySelector('.has-image')) hasImages = true;
+            });
+
+            if (!hasImages) {
+                alert('Please add at least one image!');
+                return;
+            }
+
+            for (let i = 0; i < pages.length; i++) {
+                if (i > 0) pdf.addPage();
+
+                const slots = pages[i].querySelectorAll('.image-slot.has-image');
+                const layout = parseInt(pages[i].getAttribute('data-layout'));
+                
+                const pageWidth = 210;
+                const pageHeight = 297;
+                const margin = 10;
+                
+                let cols = layout === 1 ? 1 : layout === 2 ? 2 : layout === 3 ? 3 : 2;
+                let rows = layout === 4 ? 2 : 1;
+                
+                const imgWidth = (pageWidth - margin * (cols + 1)) / cols;
+                const imgHeight = layout === 3 ? 60 : (pageHeight - margin * (rows + 1)) / rows;
+
+                for (let j = 0; j < slots.length; j++) {
+                    const img = slots[j].querySelector('img');
+                    const texts = slots[j].querySelectorAll('.text-overlay');
+                    
+                    const col = j % cols;
+                    const row = Math.floor(j / cols);
+                    const x = margin + col * (imgWidth + margin);
+                    const y = margin + row * (imgHeight + margin);
+
+                    try {
+                        pdf.addImage(img.src, 'JPEG', x, y, imgWidth, imgHeight);
+
+                        // Add text overlays
+                        texts.forEach(textDiv => {
+                            const slotRect = slots[j].getBoundingClientRect();
+                            const textRect = textDiv.getBoundingClientRect();
+                            const relX = (textRect.left - slotRect.left) / slotRect.width;
+                            const relY = (textRect.top - slotRect.top) / slotRect.height;
+                            
+                            pdf.setFontSize(12);
+                            pdf.setTextColor(0, 0, 0);
+                            
+                            // Get text content
+                            const textContent = textDiv.childNodes[0].textContent;
+                            
+                            // Simple word wrap for PDF
+                            const maxWidth = (textDiv.offsetWidth / slotRect.width) * imgWidth - 5;
+                            const lines = pdf.splitTextToSize(textContent, maxWidth);
+                            
+                            pdf.text(lines, x + relX * imgWidth + 2, y + relY * imgHeight + 5);
+                        });
+                    } catch (err) {
+                        console.error('Error adding image to PDF:', err);
+                    }
+                }
+            }
+
+            pdf.save('photos.pdf');
+        }
+    </script>
+</body>
+</html>
